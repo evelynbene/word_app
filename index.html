@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>플래시카드 단어 학습</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ======== 상단 헤더 ======== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo">
+        <i class="fas fa-layer-group"></i>
+        <span>FlashCard</span>
+      </div>
+      <nav class="header-nav">
+        <button class="nav-btn active" id="nav-study" onclick="showPage('study')">
+          <i class="fas fa-book-open"></i> 학습하기
+        </button>
+        <button class="nav-btn" id="nav-scores" onclick="showPage('scores')">
+          <i class="fas fa-chart-bar"></i> 점수 기록
+        </button>
+        <button class="nav-btn" id="nav-words" onclick="showPage('words')">
+          <i class="fas fa-list"></i> 단어 관리
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ======== 메인 컨텐츠 ======== -->
+  <main class="app-main">
+
+    <!-- ===== 학습 페이지 ===== -->
+    <section id="page-study" class="page active">
+
+      <!-- 시작 화면 -->
+      <div id="screen-start" class="screen">
+        <div class="start-card">
+          <div class="start-icon"><i class="fas fa-graduation-cap"></i></div>
+          <h1 class="start-title">단어 플래시카드</h1>
+          <p class="start-desc">단어를 보고 올바른 의미를 선택하세요.<br />한 회차에 <strong>10개</strong>의 단어를 학습합니다.</p>
+          <div class="word-stats" id="word-stats">
+            <span><i class="fas fa-database"></i> 로드된 단어: <strong id="total-words-count">0</strong>개</span>
+          </div>
+          <div class="start-actions">
+            <button class="btn btn-primary btn-lg" id="btn-start" onclick="startStudy()">
+              <i class="fas fa-play"></i> 학습 시작
+            </button>
+            <label class="btn btn-outline btn-lg" for="file-input">
+              <i class="fas fa-upload"></i> 단어 파일 불러오기
+            </label>
+            <input type="file" id="file-input" accept=".csv,.txt" onchange="loadWordFile(event)" style="display:none;" />
+          </div>
+          <p class="file-hint">
+            <i class="fas fa-info-circle"></i>
+            CSV 또는 TXT 파일 형식: <code>단어,의미</code> (한 줄에 하나씩)
+          </p>
+        </div>
+      </div>
+
+      <!-- 퀴즈 화면 -->
+      <div id="screen-quiz" class="screen hidden">
+        <div class="quiz-container">
+          <!-- 진행 상태 바 -->
+          <div class="progress-area">
+            <div class="progress-info">
+              <span class="progress-label">진행</span>
+              <span class="progress-count" id="progress-count">1 / 10</span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar" id="progress-bar" style="width:10%"></div>
+            </div>
+            <div class="score-live">
+              <i class="fas fa-star"></i>
+              <span id="live-score">0</span>점
+            </div>
+          </div>
+
+          <!-- 플래시카드 -->
+          <div class="flashcard" id="flashcard">
+            <div class="card-label">
+              <i class="fas fa-font"></i> 단어
+            </div>
+            <div class="card-word" id="card-word">Apple</div>
+            <div class="card-phonetic" id="card-phonetic"></div>
+          </div>
+
+          <!-- 선택지 -->
+          <div class="choices-grid" id="choices-grid">
+            <button class="choice-btn" id="choice-0" onclick="selectChoice(0)"></button>
+            <button class="choice-btn" id="choice-1" onclick="selectChoice(1)"></button>
+            <button class="choice-btn" id="choice-2" onclick="selectChoice(2)"></button>
+            <button class="choice-btn" id="choice-3" onclick="selectChoice(3)"></button>
+          </div>
+
+          <!-- 피드백 메시지 -->
+          <div class="feedback hidden" id="feedback">
+            <div class="feedback-inner">
+              <span class="feedback-icon" id="feedback-icon"></span>
+              <span class="feedback-text" id="feedback-text"></span>
+            </div>
+          </div>
+
+          <!-- 이전 / 다음 버튼 -->
+          <div class="quiz-nav">
+            <button class="btn btn-outline" id="btn-prev" onclick="prevQuestion()" style="display:none;">
+              <i class="fas fa-arrow-left"></i> 이전
+            </button>
+            <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()" style="display:none;">
+              다음 <i class="fas fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 결과 화면 -->
+      <div id="screen-result" class="screen hidden">
+        <div class="result-card">
+          <div class="result-icon" id="result-icon">🎉</div>
+          <h2 class="result-title">학습 완료!</h2>
+          <div class="result-score-box">
+            <div class="result-score" id="result-score">0</div>
+            <div class="result-score-label">/ 10 점</div>
+          </div>
+          <div class="result-grade" id="result-grade"></div>
+          <div class="result-summary" id="result-summary"></div>
+
+          <!-- 틀린 단어 복습 -->
+          <div class="wrong-words" id="wrong-words-section">
+            <h3><i class="fas fa-times-circle"></i> 틀린 단어 복습</h3>
+            <div class="wrong-list" id="wrong-list"></div>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn btn-primary" onclick="startStudy()">
+              <i class="fas fa-redo"></i> 다시 학습
+            </button>
+            <button class="btn btn-outline" onclick="showPage('scores')">
+              <i class="fas fa-chart-bar"></i> 점수 보기
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===== 점수 기록 페이지 ===== -->
+    <section id="page-scores" class="page hidden">
+      <div class="scores-container">
+        <div class="page-header">
+          <h2><i class="fas fa-chart-bar"></i> 점수 기록</h2>
+          <button class="btn btn-danger btn-sm" onclick="clearScores()">
+            <i class="fas fa-trash"></i> 기록 초기화
+          </button>
+        </div>
+
+        <!-- 통계 요약 -->
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-play-circle"></i></div>
+            <div class="stat-value" id="stat-total-sessions">0</div>
+            <div class="stat-label">총 학습 횟수</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-star"></i></div>
+            <div class="stat-value" id="stat-avg-score">0</div>
+            <div class="stat-label">평균 점수</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+            <div class="stat-value" id="stat-best-score">0</div>
+            <div class="stat-label">최고 점수</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-fire"></i></div>
+            <div class="stat-value" id="stat-streak">0</div>
+            <div class="stat-label">만점 연속</div>
+          </div>
+        </div>
+
+        <!-- 점수 그래프 -->
+        <div class="chart-area">
+          <h3>학습 점수 추이</h3>
+          <div class="chart-wrap" style="height:260px;">
+            <canvas id="score-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- 점수 목록 -->
+        <div class="score-list-area">
+          <h3>세부 기록</h3>
+          <div id="score-list" class="score-list">
+            <div class="empty-state">
+              <i class="fas fa-inbox"></i>
+              <p>아직 학습 기록이 없습니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 단어 관리 페이지 ===== -->
+    <section id="page-words" class="page hidden">
+      <div class="words-container">
+        <div class="page-header">
+          <h2><i class="fas fa-list"></i> 단어 목록</h2>
+          <div class="header-actions">
+            <span class="word-count-badge" id="word-count-badge">0개</span>
+            <label class="btn btn-primary btn-sm" for="file-input-2">
+              <i class="fas fa-upload"></i> 파일 불러오기
+            </label>
+            <input type="file" id="file-input-2" accept=".csv,.txt" onchange="loadWordFile(event)" style="display:none;" />
+          </div>
+        </div>
+
+        <!-- 직접 추가 폼 -->
+        <div class="add-word-form">
+          <h3><i class="fas fa-plus-circle"></i> 단어 직접 추가</h3>
+          <div class="form-row">
+            <input type="text" id="input-word" placeholder="단어 (예: Apple)" class="form-input" />
+            <input type="text" id="input-meaning" placeholder="의미 (예: 사과)" class="form-input" />
+            <button class="btn btn-primary" onclick="addWordManually()">
+              <i class="fas fa-plus"></i> 추가
+            </button>
+          </div>
+        </div>
+
+        <!-- 단어 테이블 -->
+        <div class="word-table-wrap">
+          <table class="word-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>단어</th>
+                <th>의미</th>
+                <th>삭제</th>
+              </tr>
+            </thead>
+            <tbody id="word-table-body">
+              <tr>
+                <td colspan="4" class="empty-row">
+                  <i class="fas fa-inbox"></i> 단어가 없습니다. 파일을 불러오거나 직접 추가하세요.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 샘플 파일 다운로드 안내 -->
+        <div class="sample-hint">
+          <i class="fas fa-lightbulb"></i>
+          <strong>파일 형식 안내:</strong> 각 줄에 <code>단어,의미</code> 형태로 작성된 CSV 또는 TXT 파일을 불러오세요.
+          <br/>예시: <code>apple,사과</code> / <code>banana,바나나</code>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 동물 애니메이션 배경 Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- 모바일 스크롤 버튼 -->
+  <div class="scroll-btns" id="scroll-btns">
+    <button class="scroll-btn" id="scroll-up"   onclick="smoothScrollBy(-220)" aria-label="위로 스크롤">
+      <i class="fas fa-chevron-up"></i>
+    </button>
+    <button class="scroll-btn" id="scroll-down" onclick="smoothScrollBy(220)"  aria-label="아래로 스크롤">
+      <i class="fas fa-chevron-down"></i>
+    </button>
+  </div>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- 배경 애니메이션 JS -->
+  <script src="js/bg-anim.js"></script>
+  <!-- App JS -->
+  <script src="js/app.js"></script>
+</body>
+</html>
